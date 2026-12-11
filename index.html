@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#14101f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="A 3D stealth game: guard the midnight snacks as a cat. 고양이가 되어 야식을 지키는 3D 잠입 게임.">
+<title>야식 수호대 3D - Snack Guard 3D</title>
+<meta name="claude:search" content="야식 수호대 3D(Snack Guard 3D)는 고양이가 밤의 집, 정원, 마트를 뛰어다니는 3D 잠입 액션 게임이다. 미션은 쥐 사냥, 치즈 지키기, 생선 몰래 빼오기, 새끼 고양이 구출 네 가지이고, 순찰하는 개를 피해 숨거나 은신한다.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#14101f;color:#fff4de;font-family:ui-rounded,"Trebuchet MS","Malgun Gothic",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+  body:lang(ja){font-family:"Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  body:lang(zh-CN){font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+  canvas{display:block;touch-action:none}
+  [hidden]{display:none!important}
+  .screen{position:fixed;inset:0;display:flex;overflow:auto;padding:10px}
+  .panel{margin:auto;width:min(540px,100%);text-align:center;background:rgba(36,28,54,.93);border:1px solid rgba(255,244,222,.18);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.5);padding:14px 18px}
+  #over{background:rgba(10,6,20,.55)}
+  h1{font-size:clamp(26px,5vw,38px);color:#ffcb47;line-height:1.15}
+  h2{font-size:26px;color:#ffcb47;margin-bottom:6px}
+  h3{font-size:12px;opacity:.7;margin:9px 0 4px;text-align:left;letter-spacing:.04em}
+  p{font-size:14px;line-height:1.5;margin-top:5px;white-space:pre-line}
+  button{font:inherit;color:inherit;cursor:pointer;border:2px solid transparent;border-radius:11px;background:#4b3b68;padding:7px 11px}
+  button:hover{background:#5d4a80}
+  button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  button[aria-pressed=true]{background:#d9772e;border-color:#ffd9a0}
+  button:disabled{opacity:.55;cursor:default}
+  .big{display:block;width:100%;font-size:21px;font-weight:800;background:#ffcb47;color:#3a2200;padding:10px;margin-top:12px}
+  .big:hover{background:#ffd873}
+  .grid{display:grid;gap:6px;grid-auto-flow:column;grid-auto-columns:1fr}
+  .grid button{font-size:13px;line-height:1.35;padding:6px 4px}
+  .grid small{display:block;font-size:11px;opacity:.8}
+  .stars{color:#ffd23f;letter-spacing:1px}
+  .row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .small{font-size:12px;padding:4px 9px}
+  .hud{position:fixed;pointer-events:none;text-shadow:0 2px 0 #1d1427,0 0 6px #1d1427;font-weight:800}
+  #stats{left:12px;top:10px;font-size:17px;line-height:1.55;max-width:55vw}
+  #hearts{color:#ff6b7d;font-size:24px;letter-spacing:2px}
+  #map{position:fixed;right:10px;top:10px;width:180px;height:140px;border:2px solid rgba(255,244,222,.25);border-radius:10px;pointer-events:none}
+  #msg{left:0;right:0;top:22%;text-align:center;font-size:clamp(19px,3.6vw,30px);color:#ffe08a;padding:0 20px}
+  #state{left:0;right:0;bottom:62px;text-align:center;font-size:19px}
+  #stealth{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(280px,60vw);height:30px;border:2px solid rgba(255,244,222,.35);border-radius:16px;background:#251b3a;overflow:hidden;pointer-events:none}
+  #stealth i{position:absolute;left:0;top:0;bottom:0;background:#4fc3d9}
+  #stealth b{position:relative;display:block;text-align:center;font-size:14px;line-height:26px;text-shadow:0 1px 2px #000}
+  #guide{left:12px;bottom:14px;font-size:14px;line-height:1.75;max-width:34vw}
+  kbd{display:inline-block;min-width:22px;padding:0 5px;background:#fff4de;color:#1d1427;border-radius:5px;font:800 12px/19px inherit;text-align:center;text-shadow:none;margin-right:3px}
+  #pauseBtn{position:fixed;right:10px;top:158px;width:40px;height:40px;padding:0;font-weight:800}
+  #fade{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(220,40,40,.85);opacity:0}
+  #cloakFx{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 130px 20px rgba(60,170,210,.75);opacity:0;transition:opacity .2s}
+  .touch{position:fixed;touch-action:none}
+  #pad{left:14px;bottom:14px;width:130px;height:130px;border-radius:50%;background:rgba(255,244,222,.14);border:3px solid rgba(255,244,222,.5)}
+  #knob{position:absolute;left:41px;top:41px;width:42px;height:42px;border-radius:50%;background:rgba(255,244,222,.75)}
+  #jumpBtn,#cloakBtn{width:74px;height:74px;border-radius:50%;right:14px;bottom:60px;font-size:13px;font-weight:800;padding:0}
+  #cloakBtn{right:98px;background:#2f7f95}
+  @media (max-width:700px){ #map{width:116px;height:90px} #pauseBtn{top:106px} #guide{display:none} #stealth{bottom:160px;height:26px} #stealth b{line-height:22px} #state{bottom:192px} }
+
+  /* 시작·인트로 */
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;background:radial-gradient(ellipse at 50% 45%,rgba(20,12,40,.35),rgba(6,4,14,.88));padding:20px}
+  .logo{font-weight:900;line-height:1.05;letter-spacing:-.01em;font-size:clamp(40px,8.5vw,92px);background:linear-gradient(180deg,#fff3c4 10%,#ffc83d 55%,#f08a24);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a2c0c) drop-shadow(0 10px 22px rgba(0,0,0,.6))}
+  .sub{margin-top:6px;font-weight:800;font-size:clamp(12px,1.8vw,18px);letter-spacing:.42em;text-indent:.42em;color:#bfe9ff;text-shadow:0 2px 6px #000}
+  #press{margin-top:9vh;font-weight:800;font-size:clamp(16px,2.4vw,22px);animation:blink 1.4s ease-in-out infinite;text-shadow:0 2px 6px #000}
+  @keyframes blink{50%{opacity:.25}}
+  #intro{position:fixed;inset:0;cursor:pointer}
+  #shade{position:absolute;inset:0;background:#05030b;opacity:1}
+  .bar{position:absolute;left:0;right:0;height:11vh;background:#000}
+  #caption{position:absolute;left:0;right:0;bottom:13vh;text-align:center;padding:0 16px;line-height:1.55;word-break:keep-all;font-weight:800;font-size:clamp(16px,2.6vw,29px);text-shadow:0 2px 4px #000,0 0 18px #000;white-space:pre-line;animation:rise .8s ease-out}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  #bigTitle{position:absolute;left:0;right:0;top:20vh;text-align:center;animation:slam .55s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes slam{from{opacity:0;transform:scale(2.4)}}
+  #skip{position:absolute;right:18px;top:calc(11vh + 14px);background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.35);font-size:13px}
+  /* 메인 메뉴 */
+  #title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:3vh 5vw;overflow:auto;background:linear-gradient(90deg,rgba(8,5,18,.9) 0,rgba(8,5,18,.6) 34%,transparent 62%)}
+  #title .logo{font-size:clamp(34px,5.6vw,68px)} #title .sub{margin-top:0}
+  #nav{display:flex;flex-direction:column;gap:9px;width:min(300px,80vw);margin-top:2vh}
+  .nav{text-align:left;font-size:19px;font-weight:800;padding:12px 18px;border-radius:4px 16px 4px 16px;background:rgba(75,59,104,.86);border:1px solid rgba(255,255,255,.16);transition:transform .12s,background .12s}
+  .nav:hover{transform:translateX(8px);background:#6a539a}
+  .nav.main{font-size:25px;background:linear-gradient(90deg,#ffd04d,#ff9f2e);color:#3a1d00;border-color:#ffe7a8}
+  .nav.main:hover{background:linear-gradient(90deg,#ffdc74,#ffb04a)}
+  #total{font-weight:800;font-size:15px;color:#ffd96b;text-shadow:0 2px 4px #000}
+  #title .row{justify-content:flex-start;margin-top:0}
+  #nametag{position:fixed;right:20vw;bottom:7vh;transform:translateX(50%);text-align:center;font-weight:900;font-size:22px;text-shadow:0 2px 6px #000;pointer-events:none}
+  #nametag small{display:block;font-size:12px;opacity:.8;font-weight:700}
+  /* 미션 선택 */
+  #stage{background:rgba(8,5,18,.6);backdrop-filter:blur(4px)}
+  #stage .panel{width:min(820px,100%)}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  .head h2{flex:1;margin:0;text-align:left;font-size:22px}
+  #maps button{padding:5px}
+  #maps img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;margin-bottom:3px;background:#1a1330}
+  #missions .icon{display:block;font-size:26px;line-height:1.2}
+  /* 커스텀 */
+  #wardrobe{position:fixed;inset:0;pointer-events:none;display:flex}
+  #closet{pointer-events:auto;width:min(480px,46vw);min-width:330px;display:flex;flex-direction:column;gap:8px;padding:14px;background:linear-gradient(180deg,rgba(40,29,66,.97),rgba(22,15,40,.97));border-right:2px solid rgba(255,208,77,.55);box-shadow:10px 0 40px rgba(0,0,0,.45)}
+  #tabs button{font-weight:800;font-size:14px;border-radius:9px 9px 2px 2px}
+  #items{flex:1;min-height:90px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;align-content:start;padding:2px}
+  .card{position:relative;padding:3px 3px 5px;font-size:12px;font-weight:700;line-height:1.3;background:linear-gradient(180deg,#57447c,#37285a);transition:transform .12s}
+  .card:hover{transform:translateY(-3px)}
+  .card img{display:block;width:100%;aspect-ratio:1;border-radius:8px;background:radial-gradient(circle at 50% 40%,#8a72b8,#2c1f4a)}
+  .card[aria-pressed=true]{background:linear-gradient(180deg,#f0983c,#b9601e);border-color:#ffe1a0}
+  .card.locked img{filter:brightness(.68) saturate(.65)}
+  .card .lock{position:absolute;left:0;right:0;top:34%;font-size:13px;color:#ffe08a;text-shadow:0 1px 4px #000}
+  .card.viewing{border-color:#7fe0ff}
+  #stats2{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;font-weight:700;align-items:center}
+  .meter{height:9px;border-radius:5px;background:#1b1230;overflow:hidden}
+  .meter i{display:block;height:100%;background:linear-gradient(90deg,#4fc3d9,#8ff0c0);transition:width .25s}
+  #nameRow{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:700}
+  #catName{flex:1;min-width:0;font:inherit;font-size:14px;color:inherit;background:#1b1230;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px}
+  #lockNote{min-height:17px;font-size:12px;color:#ffd96b;text-align:center;font-weight:700}
+  #closet .big{margin-top:0}
+  #dragHint{position:fixed;left:calc(50% + 23%);bottom:4vh;transform:translateX(-50%);font-size:12px;opacity:.7;pointer-events:none}
+  @media (max-height:640px){
+    .screen{padding:5px} .panel{padding:6px 14px} h3{margin:4px 0 2px;font-size:11px}
+    .grid button{padding:3px 4px;font-size:12px;line-height:1.25} .big{margin-top:6px;padding:5px;font-size:17px} .row{margin-top:4px} .small{padding:2px 8px}
+    #maps img{aspect-ratio:16/6} #missions .icon{font-size:18px} .head h2{font-size:17px}
+    #title{gap:6px} #nav{gap:5px;margin-top:0} .nav{padding:6px 14px;font-size:15px} .nav.main{font-size:19px}
+    #closet{gap:4px;padding:8px} #stats2{gap:1px 8px;font-size:11px} #closet .big{padding:5px}
+    #map{width:140px;height:109px} #pauseBtn{top:126px} #guide{font-size:12px;line-height:1.5;bottom:8px} kbd{line-height:16px;font-size:11px}
+  }
+  @media (max-height:430px){ #maps img{aspect-ratio:16/5} #stage h3{margin:2px 0 1px} #stage p{margin-top:2px} }
+  @media (orientation:portrait){
+    #nav{margin-top:auto}
+    #wardrobe{flex-direction:column;justify-content:flex-end}
+    #closet{width:100%;min-width:0;height:60vh;border-right:0;border-top:2px solid rgba(255,208,77,.55)}
+    #dragHint{display:none}
+    #title{background:linear-gradient(180deg,rgba(8,5,18,.8),transparent 40%,transparent 55%,rgba(8,5,18,.88));justify-content:flex-start;align-items:center;text-align:center}
+    #title .row{justify-content:center} #nametag{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="fade"></div><div id="cloakFx"></div>
+<div id="playUI" hidden>
+  <div class="hud" id="stats"><div id="where"></div><div id="hearts"></div><div id="goal"></div><div id="sub"></div></div>
+  <canvas id="map" width="360" height="280"></canvas>
+  <div class="hud" id="state"></div>
+  <div class="hud" id="msg"></div>
+  <div class="hud" id="guide"></div>
+  <div id="stealth"><i></i><b></b></div>
+  <button id="pauseBtn" aria-label="pause">II</button>
+  <div class="touch" id="pad" hidden><div id="knob"></div></div>
+  <button class="touch" id="jumpBtn" data-t="jump" hidden></button>
+  <button class="touch" id="cloakBtn" data-t="cloak" hidden></button>
+</div>
+
+<div id="splash" hidden>
+  <div class="logo" data-t="name"></div><div class="sub">SNACK GUARD 3D</div>
+  <div id="press" data-t="press"></div>
+</div>
+
+<div id="intro" hidden>
+  <div id="shade"></div>
+  <div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div>
+  <div id="bigTitle" hidden><div class="logo" data-t="name"></div><div class="sub">SNACK GUARD 3D</div></div>
+  <div id="caption"></div>
+  <button id="skip" data-t="skip"></button>
+</div>
+
+<div id="title" hidden>
+  <div><div class="logo" data-t="name"></div><div class="sub">SNACK GUARD 3D</div></div>
+  <div id="nav">
+    <button class="nav main" id="go">▶ <span data-t="play"></span></button>
+    <button class="nav" id="dress">🐱 <span data-t="custom"></span></button>
+    <button class="nav" id="replay">🎬 <span data-t="replay"></span></button>
+  </div>
+  <div id="total"></div>
+  <div><div class="row" id="langs"></div><div class="row"><button class="small" id="sound"></button></div></div>
+</div>
+<div id="nametag" hidden></div>
+
+<div class="screen" id="stage" hidden><div class="panel">
+  <div class="head"><button class="small back">← <span data-t="back"></span></button><h2 data-t="select"></h2></div>
+  <h3 data-t="pickMap"></h3><div class="grid" id="maps"></div>
+  <h3 data-t="pickMission"></h3><div class="grid" id="missions"></div>
+  <p id="brief"></p>
+  <h3 data-t="pickLevel"></h3><div class="grid" id="levels"></div>
+  <button class="big" id="start" data-t="start"></button>
+</div></div>
+
+<div id="wardrobe" hidden>
+  <div id="closet">
+    <div class="head"><button class="small back">← <span data-t="back"></span></button><h2 data-t="custom"></h2><span id="total2" class="stars"></span></div>
+    <div class="grid" id="tabs"></div>
+    <div id="items"></div>
+    <div id="lockNote"></div>
+    <div id="stats2"></div>
+    <label id="nameRow"><span data-t="naming"></span><input id="catName" maxlength="12" autocomplete="off"></label>
+    <button class="big" id="done" data-t="done"></button>
+  </div>
+  <div id="dragHint" data-t="drag"></div>
+</div>
+
+<div class="screen" id="over" hidden><div class="panel">
+  <h2 id="overTitle"></h2><p id="overStars" class="stars" style="font-size:34px"></p><p id="overDesc"></p>
+  <div class="row"><button class="big" id="revive" data-t="revive" hidden></button></div>
+  <button class="big" id="again"></button>
+  <div class="row"><button class="small" id="home" data-t="home"></button></div>
+</div></div>
+
+<script src="three.min.js"></script>
+<script src="textures.js"></script>
+<script src="art.js"></script>
+<script src="maps.js"></script>
+<script src="wardrobe.js"></script>
+<script src="intro.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const load = (k,d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } };
+const save = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+
+/* ---------- 문구 ---------- */
+const TEXT = {
+  ko:{name:'야식 수호대 3D',story:'밤 12시, 고양이의 야간 근무가 시작된다.\n개한테 들키지 말고 임무를 끝내자.',start:'출동!',pickCat:'고양이',pickMap:'맵',pickMission:'미션',pickLevel:'난이도',
+    how:'↑↓ 달리기 · ←→ 돌기 · Space 점프 · E 은신',home:'처음으로',again:'다시 도전',next:'다음 미션',resume:'계속하기',paused:'잠깐 쉬기',revive:'광고 보고 부활',noAd:'지금은 광고를 볼 수 없어요.',jump:'점프',cloak:'은신',
+    cat0:'치즈',cat1:'턱시도',cat2:'삼색이',perk0:'균형형',perk1:'발이 빨라요',perk2:'은신이 길어요',
+    house:'우리 집',garden:'밤 정원',market:'밤 마트',easy:'쉬움',normal:'보통',hard:'어려움',
+    hunt:'쥐 사냥',guard:'치즈 지키기',heist:'생선 빼오기',rescue:'새끼 구출',
+    hunt_d:'치즈를 훔치는 쥐를 {n}마리 잡아라.',guard_d:'{n}초 동안 치즈를 지켜라.',heist_d:'개 몰래 생선 {n}마리를 방석으로 가져와라.',rescue_d:'흩어진 새끼 고양이 {n}마리를 방석으로 데려와라.',
+    hunt_g:'🐭 잡은 쥐 {a} / {b}',guard_g:'⏱ 남은 시간 {a}초',heist_g:'🐟 가져온 생선 {a} / {b}',rescue_g:'🐱 구한 새끼 {a} / {b}',
+    cheese:'🧀 남은 치즈 {a}',carrying:'입에 문 생선 {a} → 방석으로!',following:'따라오는 새끼 {a} → 방석으로!',find:'지도의 표시를 찾아가요',
+    hidden:'숨는 중 · 안 들켜요',cloaked:'은신 중 {s}초',seen:'들켰다! 숨어!',ready:'E · 은신 준비',cooling:'은신 충전 {s}초',got:'잡았다!',stolen:'치즈를 빼앗겼다!',bitten:'개한테 잡혔다!',bumped:'로봇한테 부딪혔다!',gotFish:'생선을 물었다!',delivered:'방석에 도착!',joined:'새끼가 따라온다!',scattered:'놀라서 흩어졌다!',
+    win:'임무 성공!',loseHp:'개한테 쫓겨났다…',loseCheese:'치즈를 다 빼앗겼다…',result:'{map} · {mission} · {level}\n걸린 시간 {t}',soundOn:'소리 켜짐',soundOff:'소리 꺼짐',
+    g0:'달리기 · 돌기',g1:'점프',g2:'은신',g3:'상자·탁자 밑·덤불·커튼 = 숨기'},
+  en:{name:'Snack Guard 3D',story:'Midnight. The cat\'s night shift begins.\nFinish the job without the dog spotting you.',start:'Go!',pickCat:'Cat',pickMap:'Map',pickMission:'Mission',pickLevel:'Difficulty',
+    how:'↑↓ run · ←→ turn · Space jump · E vanish',home:'Title',again:'Try again',next:'Next mission',resume:'Resume',paused:'Paused',revive:'Watch ad to revive',noAd:'No ad available right now.',jump:'Jump',cloak:'Vanish',
+    cat0:'Cheddar',cat1:'Tuxedo',cat2:'Calico',perk0:'Balanced',perk1:'Quick paws',perk2:'Longer vanish',
+    house:'Home',garden:'Night Garden',market:'Night Market',easy:'Easy',normal:'Normal',hard:'Hard',
+    hunt:'Mouse Hunt',guard:'Guard Cheese',heist:'Fish Heist',rescue:'Kitten Rescue',
+    hunt_d:'Catch {n} cheese thieves.',guard_d:'Protect the cheese for {n} seconds.',heist_d:'Sneak {n} fish back to your bed.',rescue_d:'Bring {n} lost kittens to your bed.',
+    hunt_g:'🐭 Mice {a} / {b}',guard_g:'⏱ Time left {a}s',heist_g:'🐟 Fish home {a} / {b}',rescue_g:'🐱 Kittens safe {a} / {b}',
+    cheese:'🧀 Cheese left {a}',carrying:'Carrying {a} fish → go to your bed!',following:'{a} kittens following → go to your bed!',find:'Follow the marks on the map',
+    hidden:'Hidden · you are safe',cloaked:'Vanished {s}s',seen:'Spotted! Hide!',ready:'E · Vanish ready',cooling:'Recharging {s}s',got:'Got one!',stolen:'Cheese stolen!',bitten:'The dog got you!',bumped:'Bumped by a robot!',gotFish:'Got a fish!',delivered:'Safe at the bed!',joined:'A kitten is following!',scattered:'They scattered!',
+    win:'Mission complete!',loseHp:'The dog chased you off…',loseCheese:'All the cheese is gone…',result:'{map} · {mission} · {level}\nTime {t}',soundOn:'Sound on',soundOff:'Sound off',
+    g0:'Run · turn',g1:'Jump',g2:'Vanish',g3:'Boxes, tables, bushes, curtains = hide'},
+  ja:{name:'夜食まもり隊 3D',story:'深夜0時、ネコの夜勤が始まる。\n犬に見つからずに任務を終えよう。',start:'出動！',pickCat:'ネコ',pickMap:'マップ',pickMission:'ミッション',pickLevel:'難易度',
+    how:'↑↓ 走る・←→ 向き・Space ジャンプ・E 透明化',home:'タイトル',again:'もう一度',next:'次のミッション',resume:'再開',paused:'ひと休み',revive:'広告を見て復活',noAd:'今は広告を表示できません。',jump:'ジャンプ',cloak:'透明化',
+    cat0:'チーズ',cat1:'タキシード',cat2:'三毛',perk0:'バランス型',perk1:'足が速い',perk2:'透明化が長い',
+    house:'おうち',garden:'夜の庭',market:'夜のスーパー',easy:'やさしい',normal:'ふつう',hard:'むずかしい',
+    hunt:'ネズミ狩り',guard:'チーズ防衛',heist:'魚の持ち帰り',rescue:'子猫の救出',
+    hunt_d:'チーズ泥棒を{n}匹捕まえよう。',guard_d:'{n}秒間チーズを守ろう。',heist_d:'こっそり魚を{n}匹ベッドへ運ぼう。',rescue_d:'迷子の子猫{n}匹をベッドへ連れて帰ろう。',
+    hunt_g:'🐭 捕まえた {a} / {b}',guard_g:'⏱ 残り {a}秒',heist_g:'🐟 運んだ魚 {a} / {b}',rescue_g:'🐱 救った子猫 {a} / {b}',
+    cheese:'🧀 残りチーズ {a}',carrying:'魚 {a}匹 → ベッドへ！',following:'子猫 {a}匹 → ベッドへ！',find:'地図の印を探そう',
+    hidden:'隠れ中・見つからない',cloaked:'透明化 {s}秒',seen:'見つかった！隠れて！',ready:'E・透明化OK',cooling:'充電中 {s}秒',got:'捕まえた！',stolen:'チーズを盗まれた！',bitten:'犬に捕まった！',bumped:'ロボにぶつかった！',gotFish:'魚をくわえた！',delivered:'ベッドに到着！',joined:'子猫がついてくる！',scattered:'びっくりして散った！',
+    win:'ミッション成功！',loseHp:'犬に追い出された…',loseCheese:'チーズを全部盗まれた…',result:'{map} · {mission} · {level}\nタイム {t}',soundOn:'サウンドオン',soundOff:'サウンドオフ',
+    g0:'走る・向き',g1:'ジャンプ',g2:'透明化',g3:'箱・机の下・茂み・カーテン＝隠れる'},
+  zh:{name:'夜宵守卫队 3D',story:'午夜12点，猫咪的夜班开始了。\n别被狗发现，完成任务。',start:'出击！',pickCat:'猫咪',pickMap:'地图',pickMission:'任务',pickLevel:'难度',
+    how:'↑↓ 奔跑・←→ 转向・Space 跳跃・E 隐身',home:'标题画面',again:'再来一次',next:'下一个任务',resume:'继续',paused:'休息一下',revive:'看广告复活',noAd:'暂时没有可播放的广告。',jump:'跳跃',cloak:'隐身',
+    cat0:'芝士',cat1:'礼服猫',cat2:'三花',perk0:'均衡型',perk1:'脚步轻快',perk2:'隐身更久',
+    house:'家里',garden:'夜间花园',market:'夜间超市',easy:'简单',normal:'普通',hard:'困难',
+    hunt:'抓老鼠',guard:'守护奶酪',heist:'偷运小鱼',rescue:'营救小猫',
+    hunt_d:'抓住 {n} 只偷奶酪的老鼠。',guard_d:'守住奶酪 {n} 秒。',heist_d:'悄悄把 {n} 条鱼带回猫窝。',rescue_d:'把走散的 {n} 只小猫带回猫窝。',
+    hunt_g:'🐭 抓到 {a} / {b}',guard_g:'⏱ 剩余 {a} 秒',heist_g:'🐟 带回 {a} / {b}',rescue_g:'🐱 救回 {a} / {b}',
+    cheese:'🧀 剩余奶酪 {a}',carrying:'叼着 {a} 条鱼 → 回猫窝！',following:'{a} 只小猫跟着你 → 回猫窝！',find:'按地图标记寻找',
+    hidden:'躲藏中・很安全',cloaked:'隐身 {s} 秒',seen:'被发现了！快躲！',ready:'E・可以隐身',cooling:'隐身充能 {s} 秒',got:'抓到了！',stolen:'奶酪被偷走了！',bitten:'被狗抓住了！',bumped:'撞上机器人！',gotFish:'叼到鱼了！',delivered:'送到猫窝！',joined:'小猫跟上来了！',scattered:'吓得跑散了！',
+    win:'任务完成！',loseHp:'被狗赶走了…',loseCheese:'奶酪全被偷光了…',result:'{map} · {mission} · {level}\n用时 {t}',soundOn:'声音已开启',soundOff:'声音已关闭',
+    g0:'奔跑・转向',g1:'跳跃',g2:'隐身',g3:'纸箱、桌下、灌木、窗帘 = 躲藏'}
+};
+const MORE = {
+  ko:{press:'화면을 눌러 시작',skip:'건너뛰기 ▶▶',play:'게임 시작',custom:'고양이 꾸미기',replay:'인트로 보기',back:'뒤로',select:'미션 선택',done:'이대로 결정',naming:'이름',drag:'← 드래그해서 돌려 보기 →',
+    intro1:'옛날 옛적… 은 아니고, 바로 어젯밤.\n온 집이 쿨쿨 잠든 열두 시였어요.',intro2:'그런데 글쎄, 치즈에 발이 달렸지 뭐예요?\n자세히 보니 꼬리도 달려 있었고요.',intro3:'게다가 경비견 뭉치 씨의 신념은 확고했어요.\n"밤에 깨어 있는 녀석은 전부 수상하다!"',intro4:'그리하여 고양이 {name}, 드디어 눈을 번쩍!\n정의 때문이냐고요? …아뇨, 배가 고파서요.',
+    tab_cat:'고양이',tab_hat:'모자',tab_face:'안경',tab_neck:'목 장식',need:'★ {n}개를 모으면 열려요 (지금 {a}개)',unlocked:'🎁 새 꾸미기 아이템이 열렸어요!',
+    speed:'속도',cloakStat:'은신 시간',recharge:'은신 충전',jumpStat:'점프',
+    cat3:'고등어',cat4:'샴',cat5:'까망이',cat6:'눈송이',cat7:'블루',perk3:'점프가 높아요',perk4:'은신이 빨리 차요',perk5:'날쌘 그림자',perk6:'폴짝, 빠른 충전',perk7:'조용하고 재빨라요',
+    none:'없음',ribbon:'리본',party:'고깔모자',beanie:'비니',wizard:'마법모자',crown:'왕관',round:'동그란 안경',shades:'선글라스',red:'빨간 방울',blue:'파란 방울',green:'초록 방울',bowtie:'나비넥타이',scarf:'목도리',gold:'금목걸이'},
+  en:{press:'Press to start',skip:'Skip ▶▶',play:'Play',custom:'Dress your cat',replay:'Watch intro',back:'Back',select:'Choose a mission',done:'Done',naming:'Name',drag:'← drag to turn →',
+    intro1:'Once upon a time… well, last night.\nThe whole house was snoring at midnight.',intro2:'Then the cheese grew legs!\nOn closer inspection, it grew a tail too.',intro3:'And Biscuit the guard dog had one firm belief:\n"Anyone awake at night is up to something!"',intro4:'And so {name} the cat opened both eyes.\nFor justice? …No. For a midnight snack.',
+    tab_cat:'Cats',tab_hat:'Hats',tab_face:'Glasses',tab_neck:'Neck',need:'Collect {n} ★ to unlock (you have {a})',unlocked:'🎁 New items unlocked!',
+    speed:'Speed',cloakStat:'Vanish time',recharge:'Recharge',jumpStat:'Jump',
+    cat3:'Mackerel',cat4:'Siamese',cat5:'Void',cat6:'Snow',cat7:'Blue',perk3:'High jumper',perk4:'Fast recharge',perk5:'Quick shadow',perk6:'Springy',perk7:'Swift and quiet',
+    none:'None',ribbon:'Ribbon',party:'Party hat',beanie:'Beanie',wizard:'Wizard hat',crown:'Crown',round:'Round glasses',shades:'Shades',red:'Red bell',blue:'Blue bell',green:'Green bell',bowtie:'Bow tie',scarf:'Scarf',gold:'Gold chain'},
+  ja:{press:'タップしてスタート',skip:'スキップ ▶▶',play:'ゲーム開始',custom:'ネコの着せ替え',replay:'イントロを見る',back:'戻る',select:'ミッション選択',done:'これに決定',naming:'名前',drag:'← ドラッグで回転 →',
+    intro1:'むかしむかし…ではなく、ゆうべのこと。\nおうちじゅうが、ぐうぐう眠る12時でした。',intro2:'ところがなんと、チーズに足が生えたのです！\nよく見ると、しっぽも生えていました。',intro3:'そのうえ番犬のポチさんは信じていました。\n「夜中に起きているやつは、全員あやしい！」',intro4:'そこでネコの{name}、ぱちりと目を覚ましました。\n正義のため？…いいえ、おなかがすいたのです。',
+    tab_cat:'ネコ',tab_hat:'帽子',tab_face:'メガネ',tab_neck:'首かざり',need:'★{n}個で解放（現在{a}個）',unlocked:'🎁 新しいアイテムが解放されました！',
+    speed:'速さ',cloakStat:'透明化時間',recharge:'充電',jumpStat:'ジャンプ',
+    cat3:'サバトラ',cat4:'シャム',cat5:'黒猫',cat6:'白雪',cat7:'ブルー',perk3:'高くジャンプ',perk4:'充電が速い',perk5:'素早い影',perk6:'ぴょんと回復',perk7:'静かで素早い',
+    none:'なし',ribbon:'リボン',party:'とんがり帽子',beanie:'ニット帽',wizard:'魔法の帽子',crown:'王冠',round:'丸メガネ',shades:'サングラス',red:'赤い鈴',blue:'青い鈴',green:'緑の鈴',bowtie:'蝶ネクタイ',scarf:'マフラー',gold:'金の首飾り'},
+  zh:{press:'点击开始',skip:'跳过 ▶▶',play:'开始游戏',custom:'装扮猫咪',replay:'观看开场',back:'返回',select:'选择任务',done:'就这样',naming:'名字',drag:'← 拖动旋转 →',
+    intro1:'很久很久以前……其实就是昨晚。\n十二点，全家睡得呼噜呼噜响。',intro2:'谁知道，奶酪竟然长脚了！\n仔细一看，还长了条尾巴。',intro3:'更要命的是，看门狗旺财叔坚信：\n“半夜不睡觉的，统统有问题！”',intro4:'于是，猫咪{name}猛地睁开了眼睛。\n为了正义？……不，是肚子饿了。',
+    tab_cat:'猫咪',tab_hat:'帽子',tab_face:'眼镜',tab_neck:'颈饰',need:'收集 {n} 颗★解锁（现有 {a} 颗）',unlocked:'🎁 解锁了新装扮！',
+    speed:'速度',cloakStat:'隐身时间',recharge:'充能',jumpStat:'跳跃',
+    cat3:'狸花',cat4:'暹罗',cat5:'小黑',cat6:'雪球',cat7:'蓝猫',perk3:'跳得高',perk4:'充能快',perk5:'敏捷黑影',perk6:'弹力十足',perk7:'安静又快',
+    none:'无',ribbon:'蝴蝶结',party:'派对帽',beanie:'毛线帽',wizard:'魔法帽',crown:'王冠',round:'圆框眼镜',shades:'墨镜',red:'红铃铛',blue:'蓝铃铛',green:'绿铃铛',bowtie:'领结',scarf:'围巾',gold:'金项链'}
+};
+for (const k in MORE) Object.assign(TEXT[k], MORE[k]);
+TEXT.ko.howTouch = '왼쪽 원: 달리기·돌기 · 오른쪽 버튼: 점프·은신'; TEXT.en.howTouch = 'Left stick: run and turn · Right buttons: jump, vanish';
+TEXT.ja.howTouch = '左の丸：走る・向き · 右のボタン：ジャンプ・透明化'; TEXT.zh.howTouch = '左侧摇杆：奔跑转向 · 右侧按钮：跳跃、隐身';
+Object.assign(TEXT.ko, {rule_carry:'한 번에 {c}마리까지', rule_time:'제한 {s}초', rule_meow:'새끼 울음에 개가 온다', full:'더는 못 데려가요! 방석부터!', meow:'야옹!', meowHeard:'야옹! …개가 들었다!', loseTime:'날이 밝아 버렸다…'});
+Object.assign(TEXT.en, {rule_carry:'{c} at a time', rule_time:'{s}s limit', rule_meow:'meows attract dogs', full:'Hands full! Go to your bed first!', meow:'Mew!', meowHeard:'Mew! …the dog heard that!', loseTime:'The sun came up…'});
+Object.assign(TEXT.ja, {rule_carry:'一度に{c}匹まで', rule_time:'制限{s}秒', rule_meow:'鳴き声で犬が来る', full:'もう持てない！先にベッドへ！', meow:'にゃー！', meowHeard:'にゃー！…犬に聞こえた！', loseTime:'夜が明けてしまった…'});
+Object.assign(TEXT.zh, {rule_carry:'一次最多 {c} 只', rule_time:'限时 {s} 秒', rule_meow:'叫声会引来狗', full:'带不动了！先回猫窝！', meow:'喵！', meowHeard:'喵！……被狗听见了！', loseTime:'天亮了……'});
+let lang = load('snack-lang', window.SNACK_CG ? 'en' : (navigator.language||'en').slice(0,2));
+if (!TEXT[lang]) lang = 'en';
+const T = (k,v) => (TEXT[lang][k]||k).replace(/\{(\w+)\}/g, (m,n) => v[n]);
+
+/* ---------- CrazyGames (업로드용 빌드에서만 켜진다) ---------- */
+const CG = window.SNACK_CG || null;
+let sdk = null, playing = false, siteMuted = false, adMuted = false;
+async function initSite(){
+  if (!CG || !window.CrazyGames) return;
+  try {
+    const s = window.CrazyGames.SDK;
+    await s.init();
+    if (s.environment === 'disabled') return;
+    sdk = s;
+    siteMuted = !!sdk.game.settings.muteAudio; applyVolume();
+    sdk.game.addSettingsChangeListener(v => { siteMuted = !!v.muteAudio; applyVolume(); });
+    if (load('snack-lang', null) === null){
+      const l = String(sdk.user.systemInfo.locale || 'en').slice(0,2);
+      lang = TEXT[l] ? l : 'en';
+      if (mode === 'title') applyLang();
+    }
+    if (mode === 'play') sdk.game.gameplayStart();
+  } catch(e){ console.warn('CrazyGames SDK', e); sdk = null; }
+}
+function showAd(type, done){
+  if (!sdk || !CG.ads) return done(false);
+  const before = mode, buttons = ['revive','again','home'].map($);
+  const end = ok => { adMuted = false; applyVolume(); mode = before; buttons.forEach(b => b.disabled = false); done(ok); };
+  mode = 'ad'; buttons.forEach(b => b.disabled = true);
+  sdk.ad.requestAd(type, {adStarted: () => { adMuted = true; applyVolume(); }, adFinished: () => end(true), adError: () => end(false)});
+}
+
+/* ---------- 소리 (모두 코드로 만든다) ---------- */
+let ac = null, out = null, muted = load('snack-mute', false), beat = 0, nextBeat = 0;
+function applyVolume(){ if (out) out.gain.value = (muted || siteMuted || adMuted) ? 0 : 1; }
+function audio(){
+  if (!ac){
+    try { ac = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return; }
+    out = ac.createGain(); applyVolume(); out.connect(ac.destination);
+    setInterval(music, 60);
+  }
+  if (ac.state === 'suspended' && !document.hidden) ac.resume();
+}
+function tone(freq, len, type, vol, delay, to){
+  if (!ac || muted) return;
+  const t = ac.currentTime + (delay||0), o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t+len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t+len);
+  o.connect(g).connect(out); o.start(t); o.stop(t+len);
+}
+// 맵마다 다른 선율
+const TUNES = [
+  [57,0,60,64,0,63,64,0, 62,0,59,55,0,57,0,0, 57,0,60,64,0,67,65,64, 62,0,64,60,57,0,0,0],
+  [64,0,67,0,71,0,69,67, 64,0,62,0,64,0,0,0, 60,0,64,0,67,0,66,64, 62,0,59,0,62,0,0,0],
+  [60,64,0,67,0,64,69,0, 67,0,64,0,62,0,0,0, 60,64,0,67,0,72,71,0, 67,0,65,62,60,0,0,0]
+];
+function music(){
+  if (!ac || ac.state !== 'running' || mode === 'splash' || mode === 'intro') return;
+  if (nextBeat < ac.currentTime) nextBeat = ac.currentTime + 0.05;
+  const chased = S && S.chased, tune = TUNES[pick.map];
+  while (nextBeat < ac.currentTime + 0.25){
+    const i = beat++ % tune.length, m = tune[i], at = nextBeat - ac.currentTime;
+    if (m) tone(440*Math.pow(2,(m-69)/12), 0.24, 'triangle', 0.065, at);
+    if (i % 4 === 0) tone(i % 16 < 8 ? 110 : 98, 0.3, 'sine', 0.12, at);
+    if (chased && i % 2 === 0) tone(82, 0.12, 'sawtooth', 0.06, at);
+    nextBeat += chased ? 0.14 : 0.22;
+  }
+}
+const sfx = {
+  jump: () => tone(260, 0.16, 'triangle', 0.08, 0, 620),
+  squeak: () => { tone(1500, 0.08, 'square', 0.04, 0, 2300); tone(1900, 0.1, 'square', 0.03, 0.08, 1200); },
+  bark: () => [0, 0.17].forEach(d => tone(220, 0.12, 'sawtooth', 0.16, d, 110)),
+  meow: () => tone(760, 0.35, 'sawtooth', 0.06, 0, 380),
+  kitten: () => tone(1100, 0.22, 'sawtooth', 0.05, 0, 700),
+  pick: () => [880,1320].forEach((f,i) => tone(f, 0.14, 'sine', 0.1, i*0.07)),
+  cloak: () => tone(300, 0.5, 'sine', 0.1, 0, 1500),
+  hurt: () => tone(200, 0.3, 'sawtooth', 0.14, 0, 70),
+  lost: () => [330,262].forEach((f,i) => tone(f, 0.22, 'triangle', 0.12, i*0.16)),
+  win: () => [523,659,784,1046].forEach((f,i) => tone(f, 0.3, 'triangle', 0.14, i*0.14)),
+  lose: () => [392,330,262].forEach((f,i) => tone(f, 0.3, 'triangle', 0.14, i*0.14))
+};
+
+/* ---------- 3D 장면 ---------- */
+let renderer;
+try { renderer = new THREE.WebGLRenderer({antialias:true}); }
+catch(e){ document.body.innerHTML = '<p style="padding:40px;text-align:center">This game needs WebGL.</p>'; return; }
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color();
+scene.fog = new THREE.Fog(0x000000, 60, 140);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 300);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.7); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+sun.position.set(20, 44, -16); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3;
+Object.assign(sun.shadow.camera, {left:-48, right:48, top:48, bottom:-48, near:1, far:120});
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+scene.add(sun);
+const coarse = matchMedia('(pointer: coarse)').matches;
+if (coarse) sun.shadow.mapSize.set(1024,1024);   // 휴대폰은 가볍게
+// 느리면 화질을 한 단계씩 낮춘다
+let quality = 0, slow = 0, frames = 0, since = performance.now();
+function watchSpeed(now){
+  frames++;
+  if (now - since < 2000) return;
+  const fps = frames*1000/(now - since); frames = 0; since = now;
+  slow = fps < 42 && mode === 'play' && !document.hidden ? slow + 1 : 0;
+  if (slow >= 2 && quality < 2){
+    quality++; slow = 0; resize();
+    if (quality === 2){ sun.shadow.mapSize.set(1024,1024); if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  }
+}
+function resize(){
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1, coarse ? 1.25 : 1.5) * [1, 0.8, 0.65][quality]);
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth/innerHeight;
+  camera.fov = camera.aspect < 1 ? 76 : 60;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+const {mesh, mat, lin} = ART;
+
+/* ---------- 맵 불러오기 ---------- */
+const HW = MAPS.HW, HD = MAPS.HD;
+const CELL = 1.5, GW = Math.round(HW*2/CELL), GD = Math.round(HD*2/CELL);
+let world = null, mapGroup = null, mouseGrid, dogGrid, occluders = [];
+const cheesePile = [], cheeseGeo = new THREE.CylinderGeometry(0.75,0.75,0.65,3), cheeseMat = mat(0xffc928, {rough:0.45});
+const hit = (o,x,z,r) => Math.abs(x-o.x) < o.w/2+r && Math.abs(z-o.z) < o.d/2+r;
+function makeGrid(r, list){
+  const g = new Uint8Array(GW*GD);
+  for (let j=0;j<GD;j++) for (let i=0;i<GW;i++){
+    const x = -HW+(i+0.5)*CELL, z = -HD+(j+0.5)*CELL;
+    if (list.some(o => hit(o,x,z,r))) g[j*GW+i] = 1;
+  }
+  return g;
+}
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(0.35,'rgba(255,255,255,.8)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0,0,32,32); return new THREE.CanvasTexture(c); })();
+// 움직이지 않는 물건은 재질별로 하나로 합쳐 그리는 횟수를 줄인다
+function mergeStatic(root){
+  const groups = new Map();
+  root.children.forEach(m => {
+    if (!m.isMesh || m.children.length) return;
+    const key = m.material.uuid + (m.castShadow ? 's' : '');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  });
+  groups.forEach(list => {
+    if (list.length < 2) return;
+    const parts = list.map(m => { m.updateMatrix(); const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrix); return g; });
+    const merged = new THREE.BufferGeometry();
+    [['position',3],['normal',3],['uv',2]].forEach(([name,size]) => {
+      const data = new Float32Array(parts.reduce((a,g) => a + g.attributes.position.count*size, 0));
+      let at = 0;
+      parts.forEach(g => { data.set(g.attributes[name].array, at); at += g.attributes.position.count*size; });
+      merged.setAttribute(name, new THREE.BufferAttribute(data, size));
+    });
+    const mesh = new THREE.Mesh(merged, list[0].material);
+    mesh.castShadow = list[0].castShadow; mesh.receiveShadow = true;
+    list.forEach(m => root.remove(m)); parts.forEach(g => g.dispose());
+    root.add(mesh);
+  });
+}
+function loadMap(index){
+  const M = MAPS[index];
+  if (world && world.index === index) return;
+  if (mapGroup){
+    scene.remove(mapGroup);
+    mapGroup.traverse(o => { if (o.geometry && o.geometry !== cheeseGeo) o.geometry.dispose(); });
+  }
+  mapGroup = new THREE.Group(); scene.add(mapGroup);
+  world = MAPS.builder(mapGroup); world.index = index; world.def = M;
+  M.build(world);
+  if (world.fireflies){ world.fireflies.material.map = dotTex; world.fireflies.material.depthWrite = false; world.fireflies.material.size = 0.45; }
+  scene.background.set(world.bg); scene.fog.color.copy(lin(world.bg)); scene.fog.near = world.fogNear; scene.fog.far = world.fogFar;
+  hemi.color.copy(lin(M.light.sky)); hemi.groundColor.copy(lin(M.light.ground)); hemi.intensity = M.light.hemi;
+  sun.color.copy(lin(M.light.sun)); sun.intensity = M.light.power;
+  // 고양이 방석
+  const [hx,hz] = M.home;
+  mesh(new THREE.TorusGeometry(1.8,0.34,14,40), mat(0x3f6fb5, {rough:0.95}), hx,0.28,hz, mapGroup).rotation.x = Math.PI/2;
+  mesh(new THREE.CylinderGeometry(1.7,1.7,0.1,32), mat(0xf0e4d0, {rough:1}), hx,0.06,hz, mapGroup);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.5, 48), new THREE.MeshBasicMaterial({color:0x7ff0a0, transparent:true, opacity:0.8, depthWrite:false, side:THREE.DoubleSide}));
+  ring.rotation.x = -Math.PI/2; ring.position.set(hx,0.1,hz); ring.visible = false; mapGroup.add(ring); world.ring = ring;
+  cheesePile.length = 0;
+  for (let i=0;i<12;i++){ const a = i*2.4, r = i ? 0.45+i*0.17 : 0; const c = mesh(cheeseGeo, cheeseMat, Math.cos(a)*r, 0.8, Math.sin(a)*r, mapGroup); c.rotation.y = a; cheesePile.push(c); }
+  mouseGrid = makeGrid(0.45, world.solids); dogGrid = makeGrid(1.2, world.solids.concat(world.dogOnly));
+  // 카메라를 가리는 큰 가구는 반투명하게 할 수 있도록 가구마다 재질을 따로 둔다
+  occluders = [];
+  const tall = world.solids.filter(o => o.block), clones = new Map();
+  mapGroup.children.forEach(m => {
+    if (!m.isMesh || m.position.y < 0.5) return;
+    const i = tall.findIndex(o => hit(o, m.position.x, m.position.z, 0.4));
+    if (i < 0) return;
+    const key = i + ':' + m.material.uuid;
+    if (!clones.has(key)){ const c = m.material.clone(); c.transparent = true; clones.set(key, c); occluders.push({m:c, o:tall[i]}); }
+    m.material = clones.get(key);
+  });
+  mergeStatic(mapGroup);
+}
+function showCheese(n){ cheesePile.forEach((m,i) => m.visible = i < n); }
+
+/* ---------- 충돌과 길찾기 ---------- */
+function push(p, r, list, y){
+  for (const o of list){
+    if (y !== undefined && o.h !== undefined && y >= o.h - 0.15) continue;
+    if (!hit(o,p.x,p.z,r)) continue;
+    const px = o.w/2+r - Math.abs(p.x-o.x), pz = o.d/2+r - Math.abs(p.z-o.z);
+    if (px < pz) p.x += p.x < o.x ? -px : px; else p.z += p.z < o.z ? -pz : pz;
+  }
+  p.x = Math.max(-HW+r, Math.min(HW-r, p.x));
+  p.z = Math.max(-HD+r, Math.min(HD-r, p.z));
+}
+const cellOf = (x,z) => Math.max(0,Math.min(GD-1,Math.floor((z+HD)/CELL)))*GW + Math.max(0,Math.min(GW-1,Math.floor((x+HW)/CELL)));
+const centerOf = c => [-HW+(c%GW+0.5)*CELL, -HD+(Math.floor(c/GW)+0.5)*CELL];
+function freeNear(grid, x, z){
+  const c = cellOf(x,z); if (!grid[c]) return c;
+  let best = c, bd = 1e9;
+  for (let i=0;i<grid.length;i++) if (!grid[i]){ const [a,b] = centerOf(i), d = (a-x)*(a-x)+(b-z)*(b-z); if (d < bd){ bd = d; best = i; } }
+  return best;
+}
+function findPath(grid, x, z, tx, tz){
+  const start = freeNear(grid,x,z), goal = freeNear(grid,tx,tz);
+  const next = new Int16Array(grid.length).fill(-1), queue = [goal]; next[goal] = goal;
+  for (let q=0; q<queue.length && next[start] < 0; q++){
+    const c = queue[q], i = c%GW, j = Math.floor(c/GW);
+    for (const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const a = i+di, b = j+dj, n = b*GW+a;
+      if (a<0||b<0||a>=GW||b>=GD||grid[n]||next[n]>=0) continue;
+      if (di && dj && (grid[j*GW+a] || grid[b*GW+i])) continue;
+      next[n] = c; queue.push(n);
+    }
+  }
+  const path = [];
+  if (next[start] >= 0) for (let c = start; c !== goal; c = next[c]) path.push(centerOf(next[c]));
+  return path;
+}
+function turnTo(e, a, max){ const d = Math.atan2(Math.sin(a-e.h), Math.cos(a-e.h)); e.h += Math.max(-max, Math.min(max, d)); }
+// 목적지까지 길을 따라 움직인다. 도착하면 true
+function walk(e, grid, tx, tz, speed, dt){
+  e.repath -= dt;
+  if (e.repath <= 0 || Math.hypot(tx-e.tx, tz-e.tz) > 3){ e.path = findPath(grid, e.x, e.z, tx, tz); e.tx = tx; e.tz = tz; e.repath = 0.45; }
+  while (e.path.length && Math.hypot(e.path[0][0]-e.x, e.path[0][1]-e.z) < 0.5) e.path.shift();
+  const [px,pz] = e.path.length ? e.path[0] : [tx,tz];
+  const dx = px-e.x, dz = pz-e.z, d = Math.hypot(dx,dz);
+  if (d > 0.05){
+    const step = Math.min(d, speed*dt);
+    e.x += dx/d*step; e.z += dz/d*step;
+    turnTo(e, Math.atan2(dx,dz), 10*dt);
+  }
+  return Math.hypot(tx-e.x, tz-e.z) < 1.1;
+}
+function canSee(ax,az,bx,bz){
+  const d = Math.hypot(bx-ax,bz-az), n = Math.ceil(d/0.8);
+  for (let i=1;i<n;i++){ const x = ax+(bx-ax)*i/n, z = az+(bz-az)*i/n; if (world.solids.some(o => o.block && hit(o,x,z,0))) return false; }
+  return true;
+}
+
+/* ---------- 미션과 난이도 ---------- */
+const MISSIONS = [
+  {id:'hunt',   icon:'🐭', n:[8,10,12], mice:[3,4,4],  cheese:10},
+  {id:'guard',  icon:'🧀', n:[60,80,100], mice:[3,4,5], cheese:8},
+  {id:'heist',  icon:'🐟', n:[4,6,7],   mice:[0,0,0],  cheese:6, carry:[3,2,2], time:[0,100,95], extra:[0,1,1], meow:[0,0,0]},
+  {id:'rescue', icon:'🐱', n:[3,5,6],   mice:[0,0,0],  cheese:6, carry:[3,2,2], time:[0,110,100], extra:[0,1,1], meow:[0,6,4.5]}
+];
+const LEVELS = [
+  {id:'easy',   dogs:1, dog:0.92, view:13, mouse:0.92, robot:0},
+  {id:'normal', dogs:2, dog:1,    view:15, mouse:1.05, robot:0},
+  {id:'hard',   dogs:2, dog:1.12, view:17, mouse:1.16, robot:1}
+];
+const CATS = WARDROBE.CATS;
+const VIEW_ANGLE = 0.62;
+const pick = Object.assign({cat:0, map:0, mission:0, level:1, hat:'none', face:'none', neck:'red', name:''}, load('snack3d-pick', {}));
+const stars = load('snack3d-stars', {});
+let mode = 'title', S = null, catModel = null, titleCat = null;
+
+/* ---------- 등장 ---------- */
+const markTex = {};
+[['q','?','#ffe066'],['a','!','#ff6252'],['t','▼','#7ff0a0']].forEach(([k,ch,color]) => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.font = '900 104px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 14; g.strokeStyle = '#1d1427'; g.strokeText(ch,64,70); g.fillStyle = color; g.fillText(ch,64,70);
+  markTex[k] = new THREE.CanvasTexture(c); markTex[k].encoding = THREE.sRGBEncoding;
+});
+function marker(tex, size){ const s = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false})); s.scale.set(size,size,1); return s; }
+function makeDog(view){
+  const g = ART.dog();
+  const cone = new THREE.Mesh(new THREE.CircleGeometry(1, 32, -Math.PI/2 - VIEW_ANGLE, VIEW_ANGLE*2), new THREE.MeshBasicMaterial({color:0xffe066, transparent:true, opacity:0.2, depthWrite:false, side:THREE.DoubleSide, fog:false}));
+  cone.rotation.x = -Math.PI/2; cone.position.y = 0.14; cone.scale.set(view, view, 1); g.add(cone);
+  const mark = marker(markTex.q, 2); mark.position.y = 5.8; mark.visible = false; g.add(mark);
+  Object.assign(g.userData, {cone, mark});
+  scene.add(g); return g;
+}
+const add = o => { scene.add(o); return o; };
+const rnd = (a,b) => a + Math.random()*(b-a);
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x,y) => x[0]-y[0]).map(x => x[1]);
+
+function clearActors(){
+  if (!S) return;
+  [catModel, S.arrow, S.vac && S.vac.g, ...S.mice.map(m => m.g), ...S.dogs.map(d => d.g), ...S.items.map(i => i.g)].forEach(o => o && scene.remove(o));
+  S = null;
+}
+function newGame(){
+  clearActors();
+  if (titleCat){ scene.remove(titleCat); titleCat = null; }
+  loadMap(pick.map);
+  const M = world.def, mission = MISSIONS[pick.mission], level = LEVELS[pick.level], c = CATS[pick.cat];
+  const [hx,hz] = M.home;
+  catModel = add(ART.cat(pick.cat, false, pick));
+  S = {mission, level, need:mission.n[pick.level], t:0, x:hx, y:0, z:hz, h:0, vy:0, boost:0, hearts:3, score:0, cheese:mission.cheese, hurt:0,
+    cloak:0, cool:0, cloakMax:c.cloak, coolMax:c.cool, jumpPow:Math.sqrt(c.jump), speed:10.5*c.speed, hidden:false, chased:false, spawn:0.8, msg:'', msgT:0, run:0, camH:0,
+    mice:[], dogs:[], items:[], carried:0, trail:[], vac:null, revived:false, arrow:null};
+  if (mission.id === 'guard') S.left = S.need;
+  if (mission.id === 'heist' || mission.id === 'rescue'){
+    const spots = shuffle(M.spots).slice(0, S.need);
+    S.items = spots.map(([x,z], i) => {
+      const kitten = mission.id === 'rescue';
+      const p = freeSpot(x,z);
+      const g = new THREE.Group();
+      const model = kitten ? ART.cat(i%3, true) : ART.fish(); g.add(model);
+      const mark = marker(markTex.t, 1.6); mark.position.y = 3.6; g.add(mark);
+      scene.add(g);
+      return {g, model, mark, kitten, x:p[0], z:p[1], sx:p[0], sz:p[1], h:rnd(0,6), state:'wait', run:0};
+    });
+  }
+  const lv = pick.level;
+  S.limit = mission.carry ? mission.carry[lv] : 0;
+  S.clock = mission.time ? mission.time[lv] : 0;
+  S.meowEvery = mission.meow ? mission.meow[lv] : 0; S.meow = S.meowEvery;
+  const count = level.dogs + (mission.extra ? mission.extra[lv] : 0);
+  for (let i=0;i<count;i++){
+    let route = M.routes[i], at = i ? 0 : 2;
+    if (!route){
+      const far = p => Math.hypot(p.x-hx, p.z-hz);
+      route = S.items.map(it => [it.x, it.z]);
+      at = S.items.indexOf(S.items.reduce((a,b) => far(b) > far(a) ? b : a));
+    }
+    const [x,z] = route[at];
+    S.dogs.push({g:makeDog(level.view), x, z, h:Math.PI, route, at:(at+1)%route.length, state:'patrol', alert:0, wait:0, last:null, path:[], repath:0, tx:0, tz:0, stun:0});
+  }
+  if (level.robot) S.vac = {g:add(ART.robot(M.robot.color)), x:M.robot.x, z:M.robot.z, h:2.2};
+  S.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.85, 3), new THREE.MeshBasicMaterial({color:0x35e87a, fog:false, toneMapped:false, transparent:true, opacity:0.9}));
+  S.arrow.scale.y = 0.3;
+  S.arrow.geometry.rotateX(Math.PI/2); S.arrow.scale.set(1, 0.3, 1); scene.add(S.arrow);
+  showCheese(S.cheese);
+  say(T(mission.id+'_d', {n:S.need}), 3);
+  snapCamera();
+}
+function freeSpot(x,z){ const c = freeNear(mouseGrid, x, z); return centerOf(c); }
+function say(text, time){ S.msg = text; S.msgT = time || 1.4; }
+function spawnMouse(){
+  const far = world.holes.filter(h => Math.hypot(h.x-S.x, h.z-S.z) > 14);
+  const h = far[Math.floor(Math.random()*far.length)] || world.holes[0];
+  S.mice.push({g:add(ART.mouse()), x:h.x, z:h.z, h:0, state:'sneak', home:h, goal:null, path:[], repath:0, tx:0, tz:0, pause:0});
+}
+function removeMouse(m){ scene.remove(m.g); m.dead = true; }
+function catchMouse(m){
+  if (m.cheese){ m.cheese = false; S.cheese++; showCheese(S.cheese); }
+  removeMouse(m); say(T('got'), 0.9); sfx.squeak(); sfx.meow();
+  if (S.mission.id === 'hunt' && ++S.score >= S.need) finish(true);
+}
+function hurtCat(text){
+  if (S.hurt > 0) return false;
+  S.hearts--; S.hurt = 2.2; sfx.hurt();
+  const lost = S.items.filter(i => i.state === 'follow');
+  lost.forEach(i => { i.state = 'wait'; i.x = i.sx; i.z = i.sz; });
+  S.carried = 0;
+  say(T(text) + (lost.length ? ' ' + T('scattered') : ''), 1.6);
+  if (S.hearts <= 0) finish(false, 'loseHp');
+  return true;
+}
+function jump(){
+  if (mode !== 'play' || !S.grounded) return;
+  S.vy = 12.5*S.jumpPow; S.boost = 0.45; S.grounded = false; sfx.jump();
+}
+function cloak(){
+  if (mode !== 'play' || S.cool > 0 || S.cloak > 0) return;
+  S.cloak = S.cloakMax; S.cool = S.cloakMax + S.coolMax; sfx.cloak();
+}
+
+/* ---------- 매 순간 ---------- */
+function update(dt){
+  S.t += dt; S.hurt -= dt; S.msgT -= dt; S.cool = Math.max(0, S.cool-dt); S.cloak = Math.max(0, S.cloak-dt);
+  let turn = (keys.ArrowLeft||keys.KeyA?1:0) - (keys.ArrowRight||keys.KeyD?1:0);
+  let go = (keys.ArrowUp||keys.KeyW?1:0) - (keys.ArrowDown||keys.KeyS?1:0);
+  if (stick){ turn = Math.abs(stick.x) > 0.2 ? -stick.x : 0; go = Math.abs(stick.y) > 0.2 ? -stick.y : 0; }
+  S.h += turn*2.9*dt;
+  S.boost = Math.max(0, S.boost-dt);
+  let v = go >= 0 ? go*S.speed : go*S.speed*0.55;
+  if (S.boost > 0 && go > 0) v *= 1.35;
+  const p = {x: S.x + Math.sin(S.h)*v*dt, z: S.z + Math.cos(S.h)*v*dt};
+  S.vy -= 34*dt; S.y += S.vy*dt;
+  push(p, 0.75, world.solids, S.y);
+  S.x = p.x; S.z = p.z;
+  let ground = 0;
+  for (const o of world.solids) if (o.h < 3 && hit(o, S.x, S.z, 0.5) && S.y >= o.h - 0.35) ground = Math.max(ground, o.h);
+  const roof = world.hides.find(h => h.roof && hit(h, S.x, S.z, 0));
+  if (roof && S.y > roof.roof - 2.3){ S.y = roof.roof - 2.3; S.vy = Math.min(0, S.vy); }
+  S.grounded = S.y <= ground;
+  if (S.grounded){ S.y = ground; S.vy = 0; }
+  S.run += Math.abs(v)*dt; S.moving = Math.abs(v) > 0.5;
+  S.spot = S.y < 1 ? world.hides.find(h => hit(h, S.x, S.z, 0.2)) || null : null;
+  S.hidden = !!S.spot || S.cloak > 0;
+
+  const id = S.mission.id;
+  if (id === 'guard'){ S.left -= dt; if (S.left <= 0){ S.left = 0; finish(true); return; } }
+  if (S.clock > 0){ S.clock -= dt; if (S.clock <= 0){ S.clock = 0; finish(false, 'loseTime'); return; } }
+  // 따라오는 새끼가 울면 근처의 개가 소리를 듣고 찾아온다
+  if (S.meowEvery && S.carried){
+    S.meow -= dt;
+    if (S.meow <= 0){
+      S.meow = S.meowEvery; sfx.kitten();
+      let heard = false;
+      for (const dog of S.dogs) if (dog.state !== 'chase' && Math.hypot(dog.x-S.x, dog.z-S.z) < 22){ dog.state = 'search'; dog.last = [S.x, S.z]; dog.wait = 2.5; dog.repath = 0; heard = true; }
+      say(T(heard ? 'meowHeard' : 'meow'), 1.4);
+    }
+  } else S.meow = S.meowEvery;
+
+  // 쥐
+  S.spawn -= dt;
+  const maxMice = S.mission.mice[pick.level];
+  if (S.spawn <= 0 && S.mice.length < maxMice){ spawnMouse(); S.spawn = id === 'guard' ? 1.8 : 2.2; }
+  for (const m of S.mice){
+    const d = Math.hypot(S.x-m.x, S.z-m.z);
+    if (d < (S.y > 0.3 ? 2.4 : 1.7) && S.y < 3.2){ catchMouse(m); if (mode !== 'play') return; continue; }
+    const notice = !S.hidden && (d < 4.5 || (d < 10 && canSee(m.x,m.z,S.x,S.z)));
+    if (notice && m.state !== 'flee'){
+      m.state = 'flee'; sfx.squeak();
+      const score = h => Math.hypot(h.x-S.x,h.z-S.z) - Math.hypot(h.x-m.x,h.z-m.z)*0.8;
+      m.goal = world.holes.reduce((a,h) => score(h) > score(a) ? h : a);
+    }
+    if (m.state === 'sneak'){
+      m.pause -= dt;
+      if (m.pause < -2.5) m.pause = rnd(0.3,0.9);
+      if (m.pause <= 0 && walk(m, mouseGrid, 0, 0, 4.2*S.level.mouse, dt) && S.cheese > 0){ S.cheese--; showCheese(S.cheese); m.cheese = true; m.state = 'carry'; m.goal = world.holes[Math.floor(Math.random()*world.holes.length)]; }
+    } else {
+      const speed = (m.state === 'flee' ? 7.6 : 4) * S.level.mouse * (m.cheese && m.state === 'flee' ? 0.85 : 1);
+      if (walk(m, mouseGrid, m.goal.x, m.goal.z, speed, dt)){
+        if (m.cheese){ say(T('stolen'), 1.4); sfx.lost(); }
+        removeMouse(m);
+        if (m.cheese && S.cheese <= 0 && !S.mice.some(o => !o.dead && o.cheese)){ finish(false, 'loseCheese'); return; }
+      }
+    }
+  }
+  S.mice = S.mice.filter(m => !m.dead);
+
+  // 생선과 새끼 고양이
+  if (S.items.length) updateItems(dt);
+  if (mode !== 'play') return;
+
+  // 개
+  S.chased = false;
+  const VIEW = S.level.view;
+  for (const dog of S.dogs){
+    const dx = S.x-dog.x, dz = S.z-dog.z, d = Math.hypot(dx,dz);
+    dog.stun -= dt;
+    const ahead = d > 0.01 ? (dx*Math.sin(dog.h) + dz*Math.cos(dog.h))/d : 1;
+    const range = dog.state === 'chase' ? VIEW*1.25 : VIEW;
+    const sees = dog.stun <= 0 && !S.hidden && S.hurt <= 0 && ((d < range && ahead > Math.cos(VIEW_ANGLE) && canSee(dog.x,dog.z,S.x,S.z)) || d < 3.4 || (dog.state === 'chase' && d < range && canSee(dog.x,dog.z,S.x,S.z)));
+    if (sees){
+      dog.last = [S.x, S.z];
+      dog.alert = Math.min(1, dog.alert + dt*(d < 7 ? 2.4 : 1.2));
+      if (dog.alert >= 1 && dog.state !== 'chase'){ dog.state = 'chase'; sfx.bark(); say(T('seen'), 1.2); }
+    } else dog.alert = Math.max(0, dog.alert - dt*0.7);
+    if (dog.stun > 0){ /* 한 번 문 뒤에는 잠깐 멈춘다 */ }
+    else if (dog.state === 'chase'){
+      S.chased = true;
+      if (!sees){ dog.state = 'search'; dog.wait = 3; }
+      else walk(dog, dogGrid, S.x, S.z, 9.2*S.level.dog, dt);
+    } else if (dog.state === 'search'){
+      if (!dog.last || walk(dog, dogGrid, dog.last[0], dog.last[1], 6*S.level.dog, dt) || !dog.path.length){
+        dog.wait -= dt; dog.h += Math.sin(dog.wait*3)*2.4*dt;
+        if (dog.wait <= 0){ dog.state = 'patrol'; dog.alert = 0; }
+      }
+    } else if (sees){
+      turnTo(dog, Math.atan2(dx,dz), 3*dt);
+    } else {
+      const [tx,tz] = dog.route[dog.at];
+      if (walk(dog, dogGrid, tx, tz, 4.3*S.level.dog, dt) || !dog.path.length) dog.at = (dog.at+1) % dog.route.length;
+    }
+    if (d < 2.5 && !S.hidden && dog.stun <= 0 && S.y < 3){
+      if (hurtCat('bitten')){ dog.stun = 2; dog.state = 'patrol'; dog.alert = 0; sfx.bark(); if (mode !== 'play') return; }
+    }
+  }
+  if (S.vac){
+    const r = S.vac, nx = r.x + Math.sin(r.h)*5*dt, nz = r.z + Math.cos(r.h)*5*dt;
+    const q = {x:nx, z:nz}; push(q, 1.5, world.solids.concat(world.dogOnly));
+    if (Math.hypot(q.x-nx, q.z-nz) > 0.01) r.h += Math.PI*0.6 + Math.random()*1.4;
+    r.x = q.x; r.z = q.z;
+    if (Math.hypot(S.x-r.x, S.z-r.z) < 2.1 && S.y < 0.8) hurtCat('bumped');
+  }
+}
+function updateItems(dt){
+  const [hx,hz] = world.def.home;
+  const last = S.trail[S.trail.length-1];
+  if (!last || Math.hypot(S.x-last[0], S.z-last[1]) > 0.35){ S.trail.push([S.x,S.z]); if (S.trail.length > 80) S.trail.shift(); }
+  let order = 0, holding = S.items.filter(i => i.state === 'follow').length;
+  for (const it of S.items){
+    if (it.state === 'done') continue;
+    if (it.state === 'wait' && Math.hypot(S.x-it.x, S.z-it.z) < 2.2 && S.y < 3 && holding >= S.limit){ if (S.msgT <= 0) say(T('full'), 1.2); }
+    else if (it.state === 'wait' && Math.hypot(S.x-it.x, S.z-it.z) < 2.2 && S.y < 3){
+      holding++; it.state = 'follow'; sfx.pick(); if (it.kitten) sfx.kitten();
+      say(T(it.kitten ? 'joined' : 'gotFish'), 1);
+    }
+    if (it.state !== 'follow') continue;
+    if (it.kitten){
+      const spot = S.trail[Math.max(0, S.trail.length - 1 - (order+1)*6)] || [S.x,S.z];
+      const dx = spot[0]-it.x, dz = spot[1]-it.z, d = Math.hypot(dx,dz);
+      if (d > 0.3){ const step = Math.min(d, S.speed*1.35*dt); it.x += dx/d*step; it.z += dz/d*step; it.run += step; turnTo(it, Math.atan2(dx,dz), 12*dt); it.moving = true; } else it.moving = false;
+    }
+    order++;
+  }
+  S.carried = order;
+  if (order && Math.hypot(S.x-hx, S.z-hz) < 3.6 && S.y < 2){
+    S.items.forEach(it => { if (it.state === 'follow'){ it.state = 'done'; S.score++; const a = S.score*1.4; it.x = hx + Math.cos(a)*1.2; it.z = hz + Math.sin(a)*1.2; it.moving = false; } });
+    S.carried = 0; say(T('delivered'), 1.2); sfx.pick(); sfx.meow();
+    if (S.score >= S.need) finish(true);
+  }
+}
+// 지금 가야 할 곳
+function target(){
+  const id = S.mission.id, near = list => list.reduce((a,o) => !a || Math.hypot(o.x-S.x,o.z-S.z) < Math.hypot(a.x-S.x,a.z-S.z) ? o : a, null);
+  if (id === 'hunt' || id === 'guard') return near(S.mice);
+  const waiting = S.items.filter(i => i.state === 'wait');
+  const [hx,hz] = world.def.home;
+  if (S.carried && (!waiting.length || S.carried >= S.limit)) return {x:hx, z:hz, home:true};
+  return near(waiting) || {x:hx, z:hz, home:true};
+}
+
+/* ---------- 그리기 ---------- */
+const camPos = new THREE.Vector3(), camAim = new THREE.Vector3();
+function cameraGoal(){
+  const back = 10, up = S.spot && S.spot.roof ? 6.6 : 7.6, out = world.def.id === 'garden' ? -1.2 : 5;
+  return [
+    new THREE.Vector3(Math.max(-HW-out, Math.min(HW+out, S.x - Math.sin(S.camH)*back)), S.y*0.6 + up, Math.max(-HD-out, Math.min(HD+out, S.z - Math.cos(S.camH)*back))),
+    new THREE.Vector3(S.x + Math.sin(S.camH)*4.5, S.y*0.6 + 1.2, S.z + Math.cos(S.camH)*4.5)
+  ];
+}
+function snapCamera(){ S.camH = S.h; const [p,a] = cameraGoal(); camPos.copy(p); camAim.copy(a); }
+function fadeOccluders(){
+  const blocked = new Set();
+  for (let i=1;i<14;i++){
+    const f = i/14, x = camPos.x + (S.x-camPos.x)*f, z = camPos.z + (S.z-camPos.z)*f, y = camPos.y + (S.y+1.5-camPos.y)*f;
+    for (const {o} of occluders) if (y < o.h+0.6 && hit(o,x,z,0.3)) blocked.add(o);
+  }
+  for (const {m,o} of occluders){ m.opacity = blocked.has(o) ? 0.25 : 1; m.depthWrite = !blocked.has(o); }
+}
+const animateLegs = (feet, phase, amount) => feet.forEach((f,i) => f.rotation.x = Math.sin(phase + (i === 1 || i === 3 ? Math.PI : 0))*amount);
+function poseCat(model, run, moving, grounded, vy, t){
+  const u = model.userData;
+  animateLegs(u.feet, run*1.9, moving && grounded ? 0.75 : 0);
+  if (!grounded){ u.feet[0].rotation.x = u.feet[1].rotation.x = -0.95; u.feet[2].rotation.x = u.feet[3].rotation.x = 0.85; }
+  u.body.position.y = moving && grounded ? Math.abs(Math.sin(run*1.9))*0.14 : Math.sin(t*2.2)*0.015;
+  u.body.rotation.x = grounded ? 0 : -vy*0.022;
+  u.head.rotation.y = moving ? 0 : Math.sin(t*0.9)*0.22;
+  u.tail.forEach((j,i) => { j.rotation.x = i ? 0.17 : -0.8; j.rotation.z = Math.sin(t*3.4 - i*0.55)*0.14; });
+}
+function drawActors(){
+  catModel.position.set(S.x, S.y, S.z); catModel.rotation.y = S.h;
+  poseCat(catModel, S.run, S.moving, S.grounded, S.vy, S.t);
+  const alpha = S.cloak > 0 ? 0.2 : S.hurt > 0 && Math.floor(S.hurt*10)%2 ? 0.35 : 1;
+  catModel.userData.mats.forEach(m => { m.opacity = alpha * (m.userData.alpha || 1); m.depthWrite = alpha === 1; });
+  world.hides.forEach(h => h.mats.forEach(m => { m.opacity = S.spot === h ? 0.28 : 1; m.depthWrite = S.spot !== h; }));
+  for (const m of S.mice){
+    m.g.position.set(m.x, Math.abs(Math.sin(S.t*14 + m.home.x))*0.08, m.z); m.g.rotation.y = m.h;
+    m.g.userData.cheese.visible = !!m.cheese;
+  }
+  let carried = 0;
+  for (const it of S.items){
+    if (it.kitten){
+      it.g.position.set(it.x, 0, it.z); it.g.rotation.y = it.h;
+      poseCat(it.model, it.run*2, it.moving, true, 0, S.t + it.sx);
+    } else if (it.state === 'follow'){
+      it.g.position.set(S.x, S.y + 2.9 + carried*0.55, S.z); it.g.rotation.y = S.h + Math.PI/2; it.model.position.y = 0; carried++;
+    } else {
+      it.g.position.set(it.x, it.state === 'done' ? 0.65 : 0, it.z); it.model.position.y = it.state === 'wait' ? 1.2 + Math.sin(S.t*3)*0.2 : 0; it.g.rotation.y = it.state === 'wait' ? S.t*1.5 : it.x;
+    }
+    it.mark.visible = it.state === 'wait';
+    it.mark.position.y = 3.4 + Math.sin(S.t*4)*0.25;
+  }
+  for (const dog of S.dogs){
+    const d = dog.g.userData, moving = dog.stun <= 0 && !(dog.state === 'search' && dog.wait < 3);
+    dog.g.position.set(dog.x, 0, dog.z); dog.g.rotation.y = dog.h;
+    animateLegs(d.feet, S.t*(dog.state === 'chase' ? 14 : 7), moving ? 0.5 : 0);
+    d.body.position.y = moving ? Math.abs(Math.sin(S.t*(dog.state === 'chase' ? 14 : 7)))*0.14 : 0;
+    d.tail.rotation.z = Math.sin(S.t*8)*0.4;
+    const hot = dog.state === 'chase';
+    d.cone.material.color.set(hot ? 0xff5a4d : dog.alert > 0 || dog.state === 'search' ? 0xffa640 : 0xffe066);
+    d.cone.material.opacity = hot ? 0.26 : 0.1 + dog.alert*0.14;
+    d.mark.visible = hot || dog.alert > 0.05 || dog.state === 'search';
+    d.mark.material.map = hot ? markTex.a : markTex.q;
+  }
+  if (S.vac){ S.vac.g.position.set(S.vac.x, 0, S.vac.z); S.vac.g.rotation.y = S.vac.h; }
+  const goal = target();
+  S.arrow.visible = !!goal && Math.hypot(goal.x-S.x, goal.z-S.z) > 5;
+  if (S.arrow.visible){ S.arrow.position.set(S.x, S.y+4.6 + carried*0.55, S.z); S.arrow.rotation.y = Math.atan2(goal.x-S.x, goal.z-S.z); }
+  world.ring.visible = S.carried > 0;
+  if (world.ring.visible) world.ring.scale.setScalar(1 + Math.sin(S.t*5)*0.08);
+}
+const map = $('map').getContext('2d');
+function drawMap(){
+  const k = 360/(HW*2), X = x => 180 - x*k, Z = z => 140 - z*k;   // 앞(+z)이 위, 화면 오른쪽이 -x
+  map.clearRect(0,0,360,280); map.fillStyle = 'rgba(24,18,40,.82)'; map.fillRect(0,0,360,280);
+  const rect = (o,color) => { map.fillStyle = color; map.fillRect(X(o.x)-o.w*k/2, Z(o.z)-o.d*k/2, o.w*k, o.d*k); };
+  world.solids.forEach(o => rect(o, '#8d7ab0'));
+  world.hides.forEach(o => rect(o, 'rgba(79,195,217,.55)'));
+  const dot = (x,z,r,color) => { map.fillStyle = color; map.beginPath(); map.arc(X(x), Z(z), r, 0, 7); map.fill(); };
+  const [hx,hz] = world.def.home;
+  dot(hx,hz,9,'#3f8fe0');
+  const id = S.mission.id;
+  if (id === 'hunt' || id === 'guard'){ world.holes.forEach(h => dot(h.x,h.z,5,'#000')); dot(0,0,9,'#ffd23f'); }
+  S.mice.forEach(m => dot(m.x,m.z,6, m.cheese ? '#ffd23f' : '#fff'));
+  S.items.forEach(i => { if (i.state === 'wait'){ dot(i.x,i.z,9,'#1d1427'); dot(i.x,i.z,7,'#7ff0a0'); } });
+  S.dogs.forEach(d => { map.fillStyle = d.state === 'chase' ? 'rgba(255,90,77,.5)' : 'rgba(255,224,102,.32)'; map.beginPath(); map.moveTo(X(d.x),Z(d.z)); const a = -d.h - Math.PI/2; map.arc(X(d.x),Z(d.z), S.level.view*k, a-VIEW_ANGLE, a+VIEW_ANGLE); map.fill(); dot(d.x,d.z,9,'#c47b3e'); });
+  if (S.vac) dot(S.vac.x,S.vac.z,8,'#c5ccd8');
+  map.save(); map.translate(X(S.x),Z(S.z)); map.rotate(-S.h); map.fillStyle = '#ff8a3d'; map.strokeStyle = '#fff'; map.lineWidth = 3;
+  map.beginPath(); map.moveTo(0,-13); map.lineTo(9,9); map.lineTo(-9,9); map.closePath(); map.stroke(); map.fill(); map.restore();
+}
+const set = (id, text) => { const e = $(id); if (e.textContent !== text) e.textContent = text; };
+function drawHud(){
+  const id = S.mission.id;
+  set('where', T(world.def.id) + ' · ' + T(id) + ' · ' + T(S.level.id));
+  set('hearts', '♥'.repeat(Math.max(0,S.hearts)) + '♡'.repeat(Math.max(0,3-S.hearts)));
+  set('goal', T(id+'_g', {a: id === 'guard' ? Math.ceil(S.left) : S.score, b:S.need}) + (S.clock ? '  ·  ⏱ ' + Math.ceil(S.clock) : ''));
+  $('goal').style.color = S.clock && S.clock < 20 ? '#ff8a7a' : '';
+  set('sub', id === 'hunt' || id === 'guard' ? T('cheese', {a:S.cheese}) : S.carried ? T(id === 'heist' ? 'carrying' : 'following', {a:S.carried}) : T('find'));
+  set('msg', S.msgT > 0 ? S.msg : '');
+  set('state', S.chased ? T('seen') : S.cloak > 0 ? '' : S.spot ? T('hidden') : '');
+  $('state').style.color = S.chased ? '#ff8a7a' : '#9be7f5';
+  const bar = $('stealth').firstChild, label = $('stealth').lastChild;
+  const p = S.cloak > 0 ? S.cloak/S.cloakMax : S.cool > 0 ? 1 - S.cool/S.coolMax : 1;
+  bar.style.width = Math.max(0,Math.min(1,p))*100 + '%';
+  bar.style.background = S.cloak > 0 ? '#2fa8c2' : S.cool > 0 ? '#52467a' : '#2fa8c2';
+  const text = S.cloak > 0 ? T('cloaked', {s:S.cloak.toFixed(1)}) : S.cool > 0 ? T('cooling', {s:Math.ceil(S.cool)}) : T('ready');
+  if (label.textContent !== text) label.textContent = text;
+  $('cloakFx').style.opacity = S.cloak > 0 ? 1 : 0;
+  $('fade').style.opacity = Math.max(0, Math.min(1, S.hurt - 1.4));
+  $('guide').hidden = touch || S.t > 15;
+  drawMap();
+}
+
+/* ---------- 화면 전환 ---------- */
+const touch = matchMedia('(pointer: coarse)').matches;
+['pad','jumpBtn','cloakBtn'].forEach(id => $(id).hidden = !touch);
+function show(name){
+  ['splash','intro','title','stage','wardrobe','over'].forEach(id => $(id).hidden = id !== name);
+  $('nametag').hidden = name !== 'title';
+  $('playUI').hidden = !(mode === 'play' || mode === 'pause');
+  if (mode !== 'play'){ $('cloakFx').style.opacity = 0; $('fade').style.opacity = 0; }
+  if (playing !== (mode === 'play')){ playing = mode === 'play'; if (sdk) sdk.game[playing ? 'gameplayStart' : 'gameplayStop'](); }
+  if (document.activeElement) document.activeElement.blur();
+}
+function chips(id, list, key, label){
+  const box = $(id); box.textContent = '';
+  list.forEach((item,i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-pressed', pick[key] === i);
+    b.innerHTML = label(item,i);
+    b.onclick = () => { pick[key] = i; save('snack3d-pick', pick); menu(); };
+    box.append(b);
+  });
+}
+const starText = n => '★'.repeat(n) + '☆'.repeat(3-n);
+const totalStars = () => Object.values(stars).reduce((a,b) => a+b, 0);
+const maxStars = () => MAPS.length*MISSIONS.length*3;
+const unlockNeeds = () => [...CATS.map(c => c.need), ...Object.values(WARDROBE.SLOTS).flat().map(i => i[1])];
+function titleModel(){
+  loadMap(pick.map); showCheese(8);
+  const key = [pick.cat, pick.hat, pick.face, pick.neck].join();
+  if (!titleCat || titleCat.userData.key !== key){
+    if (titleCat) scene.remove(titleCat);
+    titleCat = add(ART.cat(pick.cat, false, pick)); titleCat.userData.key = key; titleCat.scale.setScalar(1.6);
+  }
+  titleCat.position.set(0, 0.45, -3.2);
+}
+function mapThumbs(){
+  if (WARDROBE.has('map2')) return;
+  const was = titleCat; if (was) was.visible = false;
+  MAPS.forEach((m,i) => { loadMap(i); showCheese(8); WARDROBE.mapThumb(i, scene); });
+  loadMap(pick.map); showCheese(8);
+  if (was) was.visible = true;
+}
+function menu(){
+  mapThumbs();
+  chips('maps', MAPS, 'map', (m,i) => '<img alt="" src="' + WARDROBE.mapThumb(i) + '">' + T(m.id) + '<small class="stars">★ ' + MISSIONS.reduce((s,q) => s + (stars[m.id+'-'+q.id]||0), 0) + ' / ' + MISSIONS.length*3 + '</small>');
+  chips('missions', MISSIONS, 'mission', q => '<span class="icon">' + q.icon + '</span>' + T(q.id) + '<small class="stars">' + starText(stars[MAPS[pick.map].id+'-'+q.id]||0) + '</small>');
+  chips('levels', LEVELS, 'level', l => T(l.id));
+  const q = MISSIONS[pick.mission];
+  $('brief').textContent = T(q.id+'_d', {n:q.n[pick.level]}) + (q.carry ? '\n' + T('rule_carry', {c:q.carry[pick.level]}) + (q.time[pick.level] ? ' · ' + T('rule_time', {s:q.time[pick.level]}) : '') + (q.meow[pick.level] ? ' · ' + T('rule_meow') : '') : '');
+  titleModel();
+}
+function titleScreen(){
+  clearActors(); mode = 'title'; titleModel();
+  $('total').textContent = '★ ' + totalStars() + ' / ' + maxStars();
+  $('nametag').innerHTML = '';
+  const who = document.createElement('span'), perk = document.createElement('small');
+  who.textContent = pick.name || T('cat'+pick.cat); perk.textContent = T('cat'+pick.cat) + ' · ' + T('perk'+pick.cat);
+  $('nametag').append(who, perk);
+  show('title');
+}
+function stageScreen(){ mode = 'stage'; menu(); show('stage'); }
+
+/* ---------- 꾸미기 ---------- */
+let studio = null, tab = 'cat', view = null;
+function closetScreen(){
+  mode = 'wardrobe';
+  if (!studio) studio = WARDROBE.studio();
+  view = Object.assign({}, pick);
+  studio.set(view);
+  $('catName').value = pick.name; $('catName').placeholder = T('cat'+pick.cat);
+  closet(); show('wardrobe');
+}
+function closet(){
+  const have = totalStars();
+  $('total2').textContent = '★ ' + have;
+  const tabs = $('tabs'); tabs.textContent = '';
+  ['cat','hat','face','neck'].forEach(k => {
+    const b = document.createElement('button'); b.textContent = T('tab_'+k); b.setAttribute('aria-pressed', tab === k);
+    b.onclick = () => { tab = k; closet(); }; tabs.append(b);
+  });
+  const list = tab === 'cat' ? CATS.map((c,i) => [i, c.need]) : WARDROBE.SLOTS[tab];
+  const box = $('items'), top = box.scrollTop; box.textContent = '';
+  let note = '';
+  list.forEach(([value, need]) => {
+    const b = document.createElement('button'), locked = have < need;
+    b.className = 'card' + (locked ? ' locked' : '') + (view[tab] === value && pick[tab] !== value ? ' viewing' : '');
+    b.setAttribute('aria-pressed', pick[tab] === value);
+    const img = document.createElement('img'); img.alt = '';
+    img.src = tab === 'cat' ? WARDROBE.catThumb(value) : WARDROBE.itemThumb(tab, value);
+    b.append(img, document.createTextNode(T(tab === 'cat' ? 'cat'+value : value)));
+    if (locked){ const l = document.createElement('span'); l.className = 'lock'; l.textContent = '🔒 ★' + need; b.append(l); }
+    if (locked && view[tab] === value) note = T('need', {n:need, a:have});
+    b.onclick = () => {
+      view[tab] = value;
+      if (!locked){ pick[tab] = value; save('snack3d-pick', pick); sfx.pick(); if (tab === 'cat'){ sfx.meow(); $('catName').placeholder = T('cat'+value); } }
+      studio.set(view); closet();
+    };
+    box.append(b);
+  });
+  box.scrollTop = top;
+  $('lockNote').textContent = note;
+  const c = CATS[view.cat], bars = [['speed', (c.speed-0.85)/0.3], ['cloakStat', c.cloak/6], ['recharge', (11-c.cool)/5], ['jumpStat', (c.jump-0.75)/0.45]];
+  $('stats2').innerHTML = bars.map(([k,v]) => '<span>' + T(k) + '</span><span class="meter"><i style="width:' + Math.round(Math.max(0.1, Math.min(1, v))*100) + '%"></i></span>').join('');
+}
+
+/* ---------- 인트로 ---------- */
+let intro = null;
+const baseLight = {hemi:0, sun:0};
+function splashScreen(){ clearActors(); mode = 'splash'; titleModel(); show('splash'); }
+function playIntro(){
+  audio();
+  clearActors(); mode = 'intro';
+  loadMap(0); showCheese(8);
+  if (titleCat){ scene.remove(titleCat); titleCat = null; }
+  baseLight.hemi = hemi.intensity; baseLight.sun = sun.intensity;
+  const lamps = []; mapGroup.traverse(o => { if (o.isPointLight) lamps.push([o, o.intensity]); });
+  $('bigTitle').hidden = true; $('caption').textContent = '';
+  intro = INTRO.create({
+    scene, camera, pose:poseCat, legs:animateLegs, sfx, tone, outfit:pick,
+    caption: key => { const c = $('caption'); c.textContent = key ? T(key, {name: pick.name || T('cat'+pick.cat)}) : ''; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; },
+    title: v => $('bigTitle').hidden = !v,
+    shade: v => $('shade').style.opacity = Math.max(0, Math.min(1, v)),
+    light: v => { hemi.intensity = baseLight.hemi*v; sun.intensity = baseLight.sun*v; lamps.forEach(([l,i]) => l.intensity = i*v); },
+    done: () => { intro = null; titleScreen(); }
+  });
+  show('intro');
+}
+function play(){ mode = 'play'; stick = null; for (const k in keys) delete keys[k]; show(null); }
+function start(){ audio(); newGame(); play(); }
+const clockText = t => Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0');
+function nextPick(){
+  pick.mission = (pick.mission+1) % MISSIONS.length;
+  if (pick.mission === 0) pick.map = (pick.map+1) % MAPS.length;
+  save('snack3d-pick', pick);
+}
+function finish(win, why){
+  if (mode !== 'play') return;
+  mode = 'over';
+  const key = world.def.id + '-' + S.mission.id, got = win ? Math.max(1, S.hearts) : 0;
+  const before = totalStars();
+  if (got > (stars[key]||0)){ stars[key] = got; save('snack3d-stars', stars); }
+  const opened = unlockNeeds().some(n => n > before && n <= totalStars());
+  $('overTitle').textContent = win ? T('win') : T(why);
+  $('overStars').textContent = win ? starText(got) : '';
+  $('overDesc').textContent = T('result', {map:T(world.def.id), mission:T(S.mission.id), level:T(S.level.id), t:clockText(S.t)}) + (opened ? '\n' + T('unlocked') : '');
+  $('again').textContent = T(win ? 'next' : 'again');
+  const revived = S.revived;
+  $('again').onclick = () => {
+    const go = () => { if (win) nextPick(); start(); };
+    if (revived) go(); else showAd('midgame', go);
+  };
+  $('revive').hidden = !(sdk && CG.ads && !win && !S.revived);
+  if (win && sdk) sdk.game.happytime();
+  (win ? sfx.win : sfx.lose)();
+  show('over');
+}
+function revive(){
+  showAd('rewarded', ok => {
+    if (!ok){ $('revive').hidden = true; $('overDesc').textContent += '\n' + T('noAd'); return; }
+    S.revived = true; S.hearts = 2; if (S.mission.time && S.mission.time[pick.level]) S.clock = Math.max(S.clock, 30); S.cheese = Math.max(S.cheese, 3); showCheese(S.cheese); S.hurt = 3; S.cool = 0;
+    S.dogs.forEach(d => { d.state = 'patrol'; d.alert = 0; d.stun = 3; });
+    play();
+  });
+}
+function pause(){
+  if (mode !== 'play') return;
+  mode = 'pause';
+  $('overTitle').textContent = T('paused'); $('overStars').textContent = ''; $('overDesc').textContent = T(touch ? 'howTouch' : 'how'); $('revive').hidden = true;
+  $('again').textContent = T('resume'); $('again').onclick = play;
+  show('over');
+}
+function setSound(m){ muted = m; save('snack-mute', m); applyVolume(); $('sound').textContent = T(m ? 'soundOff' : 'soundOn'); }
+function applyLang(){
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t));
+  $('langs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === lang));
+  $('guide').innerHTML = '<div><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ' + T('g0') + '</div><div><kbd>Space</kbd> ' + T('g1') + ' <kbd>E</kbd> ' + T('g2') + '</div><div>🟦 ' + T('g3') + '</div>';
+  setSound(muted);
+  if (mode === 'splash') splashScreen(); else titleScreen();
+}
+[['ko','한국어'],['en','English'],['ja','日本語'],['zh','中文']].forEach(([v,n]) => {
+  const b = document.createElement('button'); b.className = 'small'; b.dataset.v = v; b.textContent = n;
+  b.onclick = () => { lang = v; save('snack-lang', v); applyLang(); };
+  $('langs').append(b);
+});
+$('start').onclick = start;
+$('home').onclick = titleScreen;
+$('go').onclick = () => { audio(); stageScreen(); };
+$('dress').onclick = () => { audio(); closetScreen(); };
+$('replay').onclick = playIntro;
+$('done').onclick = titleScreen;
+document.querySelectorAll('.back').forEach(b => b.onclick = titleScreen);
+$('splash').onclick = playIntro;
+$('intro').onclick = () => { if (intro && intro.time > 1) intro.finish(); };
+$('skip').onclick = e => { e.stopPropagation(); if (intro) intro.finish(); };
+$('catName').oninput = () => { pick.name = $('catName').value.trim(); save('snack3d-pick', pick); };
+let dragX = null;
+renderer.domElement.addEventListener('pointerdown', e => { if (mode === 'wardrobe'){ dragX = e.clientX; studio.hold(true); } });
+addEventListener('pointermove', e => { if (dragX !== null){ studio.drag(e.clientX - dragX); dragX = e.clientX; } });
+['pointerup','pointercancel'].forEach(n => addEventListener(n, () => { if (dragX !== null){ dragX = null; studio.hold(false); } }));
+$('sound').onclick = () => { audio(); setSound(!muted); };
+$('pauseBtn').onclick = pause;
+$('revive').onclick = revive;
+
+/* ---------- 입력 ---------- */
+const keys = {};
+let stick = null;
+addEventListener('keydown', e => {
+  audio();
+  if (e.target.tagName === 'INPUT') return;
+  if (mode === 'splash' && !e.repeat){ e.preventDefault(); playIntro(); return; }
+  if (mode === 'intro'){ e.preventDefault(); if (intro && intro.time > 1 && !e.repeat) intro.finish(); return; }
+  if (mode === 'play' && (e.code.startsWith('Arrow') || e.code === 'Space')) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (e.code === 'Space') jump();
+  else if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') cloak();
+  else if (e.code === 'KeyP' || (e.code === 'Escape' && !CG)){ if (mode === 'pause') play(); else pause(); }
+  else if (e.code === 'KeyM') setSound(!muted);
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('pointerdown', audio);
+addEventListener('blur', () => { for (const k in keys) delete keys[k]; pause(); });
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+const pad = $('pad'), knob = $('knob');
+function movePad(e){
+  const r = pad.getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width/2)/45, y = (e.clientY - r.top - r.height/2)/45;
+  const d = Math.hypot(x,y); if (d > 1){ x /= d; y /= d; }
+  stick = {x, y}; knob.style.transform = 'translate(' + x*40 + 'px,' + y*40 + 'px)';
+}
+pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); movePad(e); });
+pad.addEventListener('pointermove', e => { if (stick) movePad(e); });
+['pointerup','pointercancel'].forEach(n => pad.addEventListener(n, () => { stick = null; knob.style.transform = ''; }));
+$('jumpBtn').addEventListener('pointerdown', jump);
+$('cloakBtn').addEventListener('pointerdown', cloak);
+
+let last = performance.now();
+function step(dt){
+  if (mode === 'play') update(dt);
+  const t = performance.now()/1000;
+  if (world.fireflies){ world.fireflies.position.y = Math.sin(t*0.8)*0.5; world.fireflies.material.opacity = 0.6 + Math.sin(t*3)*0.3; }
+  if (mode === 'wardrobe') studio.update(dt, t, innerWidth, innerHeight, poseCat);
+  else if (mode === 'intro') intro.update(dt);
+  else if (S){
+    if (mode === 'play'){
+      S.camH += Math.atan2(Math.sin(S.h-S.camH), Math.cos(S.h-S.camH))*Math.min(1, dt*6);
+      const [p,a] = cameraGoal(), k = Math.min(1, dt*8);
+      camPos.lerp(p,k); camAim.lerp(a,k);
+    }
+    drawActors(); fadeOccluders(); drawHud();
+    camera.position.copy(camPos); camera.lookAt(camAim);
+  } else if (titleCat){
+    const wide = innerWidth >= 900;
+    camera.position.set(Math.sin(t*0.25)*1.6, 5.6, -13.5); camera.lookAt(wide ? 4.4 : 0, 1.6, -1);
+    titleCat.rotation.y = Math.PI + (wide ? 0.45 : 0) + Math.sin(t*0.7)*0.4;
+    poseCat(titleCat, 0, false, true, 0, t);
+  }
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, Math.max(0, (now-last)/1000)); last = now;
+  step(dt);
+  draw();
+  watchSpeed(now);
+}
+function draw(){
+  if (mode === 'wardrobe') renderer.render(studio.scene, studio.camera);
+  else renderer.render(scene, camera);
+}
+window.debugState = () => ({mode, S, world, target: S && target(), info: renderer.info.render});
+window.debugStep = (dt, n, shot) => { for (let i=0;i<n;i++) step(dt); if (shot !== false) draw(); return mode; };
+window.debugStart = (m, q, l) => { Object.assign(pick, {map:m, mission:q, level:l}); start(); };
+window.debugIntro = () => intro ? intro.time : 99;
+window.debugPath = (x,z,tx,tz) => findPath(mouseGrid, x,z,tx,tz);
+ART.ready.then(() => {
+  mode = 'splash';
+  applyLang();
+  initSite();
+  requestAnimationFrame(frame);
+});
+})();
+</script>
+</body>
+</html>
